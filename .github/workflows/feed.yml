@@ -1,0 +1,71 @@
+name: EVA feed
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # щогодини о :07 (UTC)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: eva-feed
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install pillow==11.0.0
+
+      - name: Restore processed images
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            site/img
+            imgcache.json
+          key: img-${{ github.run_id }}
+          restore-keys: img-
+
+      - name: Build feed
+        env:
+          SALESDRIVE_YML_URL: ${{ secrets.SALESDRIVE_YML_URL }}
+          EVA_IMG_DIR: site/img
+          EVA_IMG_CACHE: imgcache.json
+          EVA_IMG_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/img
+        run: |
+          if [ -z "$SALESDRIVE_YML_URL" ]; then
+            echo "::error::Додайте секрет SALESDRIVE_YML_URL (Settings → Secrets and variables → Actions)"; exit 1
+          fi
+          mkdir -p site
+          python yml2eva.py "$SALESDRIVE_YML_URL" site/eva.xml site/report.json
+          echo '<!doctype html><meta charset="utf-8"><title>EVA feed</title><a href="eva.xml">eva.xml</a> · <a href="report.json">report.json</a>' > site/index.html
+
+      - name: Save processed images
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            site/img
+            imgcache.json
+          key: img-${{ github.run_id }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
