@@ -43,7 +43,7 @@ jobs:
 
       - name: Build feed
         env:
-          SALESDRIVE_YML_URL: ${{ secrets.SALESDRIVE_YML_URL || vars.SALESDRIVE_YML_URL }}
+          SALESDRIVE_YML_URL: ${{ secrets.SALESDRIVE_YML_URL || vars.SALESDRIVE_YML_URL || 'https://uzh-tech.salesdrive.me/export/yml/export.yml?publicKey=bAd6_7RVSX-Hn2QTva0qoQVQWJylfmmuMDQHrH5Hi1gsrRXevJv_zDgaguGeGnK5DnPZZOpA' }}
           EVA_IMG_DIR: site/img
           EVA_IMG_CACHE: imgcache.json
           EVA_IMG_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/img
